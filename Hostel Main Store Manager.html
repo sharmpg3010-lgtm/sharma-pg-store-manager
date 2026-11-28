@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hostel Main Store Manager</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Toast Container -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl px-4 py-3 text-sm font-medium shadow-lg transition-all duration-200"></div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+      <h3 class="text-lg font-semibold text-slate-900">Reset to Starter Data?</h3>
+      <p class="mt-2 text-sm text-slate-600">This will restore the 5 starter items and clear your logged transactions.</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Cancel</button>
+        <button id="confirmResetBtn" type="button" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Item Modal -->
+  <div id="editItemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
+      <h3 class="text-lg font-semibold text-slate-900">Edit Item Details</h3>
+      <form id="editItemForm" class="mt-4 space-y-3">
+        <input id="editItemId" type="hidden" />
+        <div>
+          <label for="editItemName" class="block text-xs font-medium text-slate-700">Item Name</label>
+          <input id="editItemName" type="text" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="editItemUnit" class="block text-xs font-medium text-slate-700">Unit</label>
+            <input id="editItemUnit" type="text" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="editItemMin" class="block text-xs font-medium text-slate-700">Red Alert</label>
+            <input id="editItemMin" type="number" min="0" step="0.1" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="editItemPrice" class="block text-xs font-medium text-slate-700">Rate (₹)</label>
+            <input id="editItemPrice" type="number" min="0" step="1" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="mt-5 flex justify-end gap-2 pt-2">
+          <button id="cancelEditBtn" type="button" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Hostel Main Store Manager</h1>
+          <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">Step 5</span>
+        </div>
+        <p class="mt-1 text-sm text-slate-600">Track main store stock, daily kitchen transfers, low-stock alerts, usage graphs, and costs.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <div class="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm" role="group" aria-label="Role View">
+          <button id="roleOwnerBtn" type="button" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition">Owner</button>
+          <button id="roleManagerBtn" type="button" class="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">Store Manager</button>
+        </div>
+        <button id="saveBackupBtn" type="button" class="owner-only rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100">
+          Save Backup
+        </button>
+        <button id="restoreBackupBtn" type="button" class="owner-only rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-100">
+          Restore Backup
+        </button>
+        <input id="restoreFileInput" type="file" accept=".json,application/json" class="hidden" />
+        <button id="openResetBtn" type="button" class="owner-only rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 shadow-sm hover:bg-slate-100">
+          Reset Starter Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <section id="summaryGrid" class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Tracked Items</p>
+        <p id="totalItemsCount" class="mt-1 text-2xl font-bold text-slate-900">0</p>
+      </div>
+      <div id="lowStockCard" class="rounded-2xl border border-red-200 bg-red-50/70 p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-red-700">Low Stock Alerts</p>
+        <p id="lowStockCount" class="mt-1 text-2xl font-bold text-red-700">0</p>
+      </div>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Logged Entries</p>
+        <p id="totalTxCount" class="mt-1 text-2xl font-bold text-slate-900">0</p>
+      </div>
+      <div class="owner-only rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Sent Value (Selected Period)</p>
+        <p id="totalSpendValue" class="mt-1 text-2xl font-bold text-slate-900">₹0</p>
+      </div>
+    </section>
+
+    <!-- Action Forms -->
+    <section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <!-- Add to Main Store -->
+      <div id="incomingCard" class="owner-only rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-sm font-bold text-emerald-700">+</span>
+          <h2 class="text-base font-semibold text-slate-900">Add Stock to Main Store</h2>
+        </div>
+        <form id="incomingForm" class="mt-4 space-y-3.5">
+          <div>
+            <label for="inItemSelect" class="block text-xs font-medium text-slate-700">Item</label>
+            <select id="inItemSelect" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"></select>
+          </div>
+
+          <!-- New Item Fields (shown when "+ Add New Item" is selected) -->
+          <div id="newItemFields" class="hidden grid-cols-1 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 sm:grid-cols-2">
+            <div>
+              <label for="newItemName" class="block text-xs font-medium text-slate-700">New Item Name</label>
+              <input id="newItemName" type="text" placeholder="e.g. Sugar" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newItemUnit" class="block text-xs font-medium text-slate-700">Unit</label>
+              <input id="newItemUnit" type="text" placeholder="kg, L, pcs" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newItemMin" class="block text-xs font-medium text-slate-700">Red Alert At</label>
+              <input id="newItemMin" type="number" min="0" step="0.1" value="5" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label for="newItemPrice" class="block text-xs font-medium text-slate-700">Rate per Unit (₹, optional)</label>
+              <input id="newItemPrice" type="number" min="0" step="1" value="0" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="inQty" class="block text-xs font-medium text-slate-700">Quantity Received</label>
+              <input id="inQty" type="number" min="0.1" step="0.1" required placeholder="e.g. 10" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+            </div>
+            <div>
+              <label for="inDate" class="block text-xs font-medium text-slate-700">Date</label>
+              <input id="inDate" type="date" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
+            Add to Main Store
+          </button>
+        </form>
+      </div>
+
+      <!-- Send to Hostel Kitchen -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-100 text-sm font-bold text-indigo-700">-</span>
+          <h2 class="text-base font-semibold text-slate-900">Send Item to Kitchen (Deduct Stock)</h2>
+        </div>
+        <form id="outgoingForm" class="mt-4 space-y-3.5">
+          <div>
+            <label for="outItemSelect" class="block text-xs font-medium text-slate-700">Item</label>
+            <select id="outItemSelect" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"></select>
+          </div>
+
+          <div>
+            <label for="kitchenSelect" class="block text-xs font-medium text-slate-700">Destination Kitchen / PG</label>
+            <select id="kitchenSelect" class="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+              <option value="Satyawati Building">Satyawati Building</option>
+              <option value="Sawan Park Building">Sawan Park Building</option>
+              <option value="Kamla Nagar Building">Kamla Nagar Building</option>
+              <option value="C-2 Building">C-2 Building</option>
+              <option value="Main Kitchen">Main Kitchen</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="outQty" class="block text-xs font-medium text-slate-700">Quantity Sent</label>
+              <input id="outQty" type="number" min="0.1" step="0.1" required placeholder="e.g. 2" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+            </div>
+            <div>
+              <label for="outDate" class="block text-xs font-medium text-slate-700">Date</label>
+              <input id="outDate" type="date" required class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
+            Send &amp; Deduct from Store
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Main Store Inventory Table -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 class="text-base font-semibold text-slate-900">Main Store Current Stock</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="searchInput" type="search" placeholder="Search items..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none" />
+          <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
+            <input id="lowStockOnlyToggle" type="checkbox" class="rounded border-slate-300 text-red-600 focus:ring-red-500" />
+            Low stock only
+          </label>
+          <button id="copyLowStockBtn" type="button" class="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition">
+            Copy Low-Stock List
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="pb-2.5 pr-4">Item</th>
+              <th class="pb-2.5 pr-4">Current Stock</th>
+              <th class="pb-2.5 pr-4">Red Alert Level</th>
+              <th class="owner-only pb-2.5 pr-4">Rate (₹)</th>
+              <th class="pb-2.5 pr-4">Status</th>
+              <th class="owner-only pb-2.5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Kitchen Usage Graph -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Kitchen Usage Graph by Item</h2>
+          <p class="text-xs text-slate-500">Compare how much each hostel kitchen used for any item.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="chartItemSelect" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none"></select>
+          <select id="dateRangeSelect" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="month">This Month</option>
+          </select>
+        </div>
+      </div>
+      <div class="relative mt-4 h-72">
+        <canvas id="usageChart"></canvas>
+      </div>
+      <p id="chartEmptyNote" class="mt-2 hidden text-center text-xs text-slate-500">No outgoing transfers logged for this item in the selected period yet.</p>
+
+      <!-- Building-by-Building Summary -->
+      <div class="mt-6 border-t border-slate-100 pt-5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-slate-900">Building-by-Building Summary</h3>
+          <span id="buildingSummaryLabel" class="text-xs text-slate-500">All Time</span>
+        </div>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <th class="pb-2 pr-4">Kitchen / Building</th>
+                <th class="pb-2 pr-4">Transfers</th>
+                <th class="pb-2 pr-4">Top Item Sent</th>
+                <th class="owner-only pb-2 text-right">Total Value (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="buildingSummaryBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Activity Log -->
+    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Recent Store Activity</h2>
+          <span id="activityFilterLabel" class="text-xs text-slate-500">Showing: All Time</span>
+        </div>
+        <button id="exportCsvBtn" type="button" class="self-start rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition sm:self-auto">
+          Export CSV
+        </button>
+      </div>
+      <div id="activityContainer" class="mt-3"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'hostel_store_manager_step1_v1';
+    const KITCHENS = [
+      'Satyawati Building',
+      'Sawan Park Building',
+      'Kamla Nagar Building',
+      'C-2 Building',
+      'Main Kitchen'
+    ];
+    let usageChartInstance = null;
+
+    const DEFAULT_ITEMS = [
+      { id: 'ghee', name: 'Ghee', unit: 'kg', stock: 18, minStock: 5, unitPrice: 600 },
+      { id: 'oil', name: 'Cooking Oil', unit: 'L', stock: 4, minStock: 10, unitPrice: 150 },
+      { id: 'broom', name: 'Broom', unit: 'pcs', stock: 12, minStock: 4, unitPrice: 80 },
+      { id: 'pulses', name: 'Pulses (Dal)', unit: 'kg', stock: 35, minStock: 15, unitPrice: 130 },
+      { id: 'cylinders', name: 'Gas Cylinders', unit: 'cylinders', stock: 3, minStock: 5, unitPrice: 1100 }
+    ];
+    let currentRole = 'owner';
+
+    let state = {
+      items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+      transactions: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.items) && Array.isArray(parsed.transactions)) {
+            state = parsed;
+          }
+        }
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function getTodayDate() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function formatNum(num) {
+      return Number.isInteger(num) ? String(num) : Number(num.toFixed(2)).toString();
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'fixed bottom-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-medium shadow-lg transition-all duration-200';
+      if (type === 'error') {
+        toast.classList.add('bg-red-600', 'text-white');
+      } else {
+        toast.classList.add('bg-slate-900', 'text-white');
+      }
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderDropdowns() {
+      const inSelect = document.getElementById('inItemSelect');
+      const outSelect = document.getElementById('outItemSelect');
+      const prevIn = inSelect.value;
+      const prevOut = outSelect.value;
+
+      inSelect.innerHTML =
+        state.items
+          .map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} (${formatNum(item.stock)} ${escapeHtml(item.unit)})</option>`)
+          .join('') + `<option value="__new__">+ Add New Item...</option>`;
+
+      outSelect.innerHTML = state.items
+        .map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} — ${formatNum(item.stock)} ${escapeHtml(item.unit)} available</option>`)
+        .join('');
+
+      if (prevIn && (prevIn === '__new__' || state.items.some(i => i.id === prevIn))) {
+        inSelect.value = prevIn;
+      }
+      if (prevOut && state.items.some(i => i.id === prevOut)) {
+        outSelect.value = prevOut;
+      }
+
+      const chartSelect = document.getElementById('chartItemSelect');
+      const prevChart = chartSelect.value;
+      chartSelect.innerHTML = state.items
+        .map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)} (${escapeHtml(item.unit)})</option>`)
+        .join('');
+      if (prevChart && state.items.some(i => i.id === prevChart)) {
+        chartSelect.value = prevChart;
+      }
+
+      toggleNewItemFields();
+    }
+
+    function toggleNewItemFields() {
+      const isNew = document.getElementById('inItemSelect').value === '__new__';
+      const box = document.getElementById('newItemFields');
+      if (isNew) {
+        box.classList.remove('hidden');
+        box.classList.add('grid');
+      } else {
+        box.classList.add('hidden');
+        box.classList.remove('grid');
+      }
+    }
+
+    function renderSummary() {
+      const lowCount = state.items.filter(i => i.stock <= i.minStock).length;
+      document.getElementById('totalItemsCount').textContent = state.items.length;
+      document.getElementById('lowStockCount').textContent = lowCount;
+      document.getElementById('totalTxCount').textContent = state.transactions.length;
+
+      const range = document.getElementById('dateRangeSelect').value;
+      const spend = state.transactions
+        .filter(tx => tx.type === 'out' && isWithinDateRange(tx.date, range))
+        .reduce((sum, tx) => {
+          const item = state.items.find(i => i.id === tx.itemId);
+          const price = item && typeof item.unitPrice === 'number' ? item.unitPrice : 0;
+          return sum + tx.qty * price;
+        }, 0);
+      document.getElementById('totalSpendValue').textContent = '₹' + Math.round(spend).toLocaleString('en-IN');
+
+      const lowCard = document.getElementById('lowStockCard');
+      if (lowCount > 0) {
+        lowCard.className = 'rounded-2xl border border-red-200 bg-red-50/80 p-4 shadow-sm';
+      } else {
+        lowCard.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-sm';
+      }
+    }
+
+    function renderInventory() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const onlyLow = document.getElementById('lowStockOnlyToggle').checked;
+      const tbody = document.getElementById('inventoryBody');
+
+      const filtered = state.items.filter(item => {
+        const matchesSearch = item.name.toLowerCase().includes(query);
+        const matchesLow = !onlyLow || item.stock <= item.minStock;
+        return matchesSearch && matchesLow;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-sm text-slate-500">No matching items found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(item => {
+          const isLow = item.stock <= item.minStock;
+          const rowClass = isLow ? 'bg-red-50/80 text-red-950' : 'hover:bg-slate-50';
+          const badge = isLow
+            ? '<span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">Low Stock</span>'
+            : '<span class="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">In Stock</span>';
+
+          const price = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
+          return `
+            <tr class="${rowClass}">
+              <td class="py-3 pr-4 font-medium">${escapeHtml(item.name)}</td>
+              <td class="py-3 pr-4 font-semibold ${isLow ? 'text-red-700' : 'text-slate-900'}">${formatNum(item.stock)} ${escapeHtml(item.unit)}</td>
+              <td class="py-3 pr-4 text-slate-600">${formatNum(item.minStock)} ${escapeHtml(item.unit)}</td>
+              <td class="owner-only py-3 pr-4 text-slate-600">₹${formatNum(price)}/${escapeHtml(item.unit)}</td>
+              <td class="py-3 pr-4">${badge}</td>
+              <td class="owner-only py-3 text-right">
+                <button type="button" data-edit-item="${escapeHtml(item.id)}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100">Edit</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    function isWithinDateRange(dateStr, range) {
+      if (range === 'all') return true;
+      const todayStr = getTodayDate();
+      if (range === 'today') return dateStr === todayStr;
+      if (range === 'month') return dateStr.slice(0, 7) === todayStr.slice(0, 7);
+      if (range === '7d') {
+        const todayDate = new Date(todayStr + 'T00:00:00');
+        const txDate = new Date(dateStr + 'T00:00:00');
+        const diffDays = (todayDate - txDate) / (1000 * 60 * 60 * 24);
+        return diffDays >= 0 && diffDays <= 6;
+      }
+      return true;
+    }
+
+    function renderUsageChart() {
+      const itemId = document.getElementById('chartItemSelect').value;
+      const range = document.getElementById('dateRangeSelect').value;
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      const totals = KITCHENS.map(k =>
+        state.transactions
+          .filter(tx => tx.type === 'out' && tx.itemId === itemId && tx.kitchen === k && isWithinDateRange(tx.date, range))
+          .reduce((sum, tx) => sum + tx.qty, 0)
+      );
+
+      const hasData = totals.some(v => v > 0);
+      const emptyNote = document.getElementById('chartEmptyNote');
+      if (hasData) {
+        emptyNote.classList.add('hidden');
+      } else {
+        emptyNote.classList.remove('hidden');
+      }
+
+      const ctx = document.getElementById('usageChart').getContext('2d');
+      if (usageChartInstance) {
+        usageChartInstance.destroy();
+      }
+      if (typeof Chart === 'undefined') return;
+
+      usageChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: KITCHENS,
+          datasets: [
+            {
+              label: `${item.name} Used (${item.unit})`,
+              data: totals,
+              backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899'],
+              borderRadius: 8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctxItem => `${formatNum(ctxItem.parsed.y)} ${item.unit}`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: item.unit
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function deleteTransaction(txId) {
+      const idx = state.transactions.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const tx = state.transactions[idx];
+      const item = state.items.find(i => i.id === tx.itemId);
+      if (item) {
+        if (tx.type === 'in') {
+          if (item.stock < tx.qty) {
+            showToast(`Cannot undo: ${item.name} stock would go below 0.`, 'error');
+            return;
+          }
+          item.stock = Number((item.stock - tx.qty).toFixed(2));
+        } else {
+          item.stock = Number((item.stock + tx.qty).toFixed(2));
+        }
+      }
+      state.transactions.splice(idx, 1);
+      saveState();
+      renderAll();
+      showToast(`Removed entry for ${tx.itemName} and updated Main Store stock.`);
+    }
+
+    function renderBuildingSummary() {
+      const range = document.getElementById('dateRangeSelect').value;
+      const rangeLabels = { all: 'All Time', today: 'Today', '7d': 'Last 7 Days', month: 'This Month' };
+      document.getElementById('buildingSummaryLabel').textContent = rangeLabels[range] || 'All Time';
+
+      const tbody = document.getElementById('buildingSummaryBody');
+      tbody.innerHTML = KITCHENS.map(kitchen => {
+        const txs = state.transactions.filter(
+          tx => tx.type === 'out' && tx.kitchen === kitchen && isWithinDateRange(tx.date, range)
+        );
+        const count = txs.length;
+        const totalValue = txs.reduce((sum, tx) => {
+          const item = state.items.find(i => i.id === tx.itemId);
+          const price = item && typeof item.unitPrice === 'number' ? item.unitPrice : 0;
+          return sum + tx.qty * price;
+        }, 0);
+
+        let topItemText = '—';
+        if (count > 0) {
+          const byItem = {};
+          txs.forEach(tx => {
+            if (!byItem[tx.itemName]) byItem[tx.itemName] = { qty: 0, unit: tx.unit };
+            byItem[tx.itemName].qty += tx.qty;
+          });
+          const sorted = Object.entries(byItem).sort((a, b) => b[1].qty - a[1].qty);
+          const [topName, info] = sorted[0];
+          topItemText = `${escapeHtml(topName)} (${formatNum(info.qty)} ${escapeHtml(info.unit)})`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 pr-4 font-medium text-slate-900">${escapeHtml(kitchen)}</td>
+            <td class="py-2.5 pr-4 text-slate-600">${count}</td>
+            <td class="py-2.5 pr-4 text-slate-600">${topItemText}</td>
+            <td class="owner-only py-2.5 text-right font-semibold text-slate-900">₹${Math.round(totalValue).toLocaleString('en-IN')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderActivity() {
+      const container = document.getElementById('activityContainer');
+      const range = document.getElementById('dateRangeSelect').value;
+      const rangeLabels = { all: 'All Time', today: 'Today', '7d': 'Last 7 Days', month: 'This Month' };
+      document.getElementById('activityFilterLabel').textContent = `Showing: ${rangeLabels[range] || 'All Time'}`;
+
+      const filteredTx = state.transactions.filter(tx => isWithinDateRange(tx.date, range));
+      if (filteredTx.length === 0) {
+        container.innerHTML = `<p class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-sm text-slate-500">No entries logged for this period yet. Add stock or send an item to a kitchen above to see it here.</p>`;
+        return;
+      }
+
+      const recent = filteredTx.slice(0, 20);
+      container.innerHTML = `
+        <div class="divide-y divide-slate-100">
+          ${recent
+            .map(tx => {
+              const isIn = tx.type === 'in';
+              const badge = isIn
+                ? '<span class="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-700">+ Added</span>'
+                : '<span class="rounded-md bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700">- Sent</span>';
+              const target = isIn ? 'Main Store' : escapeHtml(tx.kitchen);
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <div class="flex items-center gap-2.5">
+                    ${badge}
+                    <span class="font-medium text-slate-900">${escapeHtml(tx.itemName)}</span>
+                    <span class="text-slate-500">→ ${target}</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <span class="font-semibold ${isIn ? 'text-emerald-700' : 'text-indigo-700'}">${isIn ? '+' : '-'}${formatNum(tx.qty)} ${escapeHtml(tx.unit)}</span>
+                    <span class="text-xs text-slate-500">${escapeHtml(tx.date)}</span>
+                    <button type="button" data-delete-tx="${escapeHtml(tx.id)}" class="rounded-lg border border-slate-200 px-2 py-0.5 text-xs text-slate-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600">Undo</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('')}
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderDropdowns();
+      renderInventory();
+      renderUsageChart();
+      renderBuildingSummary();
+      renderActivity();
+      applyRoleView();
+    }
+
+    document.getElementById('inItemSelect').addEventListener('change', toggleNewItemFields);
+    document.getElementById('searchInput').addEventListener('input', renderInventory);
+    document.getElementById('lowStockOnlyToggle').addEventListener('change', renderInventory);
+    document.getElementById('chartItemSelect').addEventListener('change', renderUsageChart);
+    document.getElementById('dateRangeSelect').addEventListener('change', () => {
+      renderSummary();
+      renderUsageChart();
+      renderBuildingSummary();
+      renderActivity();
+      applyRoleView();
+    });
+
+    function applyRoleView() {
+      const isOwner = currentRole === 'owner';
+      document.querySelectorAll('.owner-only').forEach(el => {
+        if (isOwner) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+      const ownerBtn = document.getElementById('roleOwnerBtn');
+      const mgrBtn = document.getElementById('roleManagerBtn');
+      if (isOwner) {
+        ownerBtn.className = 'rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition';
+        mgrBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition';
+      } else {
+        mgrBtn.className = 'rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition';
+        ownerBtn.className = 'rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition';
+      }
+    }
+
+    document.getElementById('roleOwnerBtn').addEventListener('click', () => {
+      currentRole = 'owner';
+      applyRoleView();
+    });
+    document.getElementById('roleManagerBtn').addEventListener('click', () => {
+      currentRole = 'manager';
+      applyRoleView();
+    });
+    document.getElementById('activityContainer').addEventListener('click', e => {
+      const btn = e.target.closest('[data-delete-tx]');
+      if (btn) {
+        deleteTransaction(btn.getAttribute('data-delete-tx'));
+      }
+    });
+
+    document.getElementById('incomingForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const selectVal = document.getElementById('inItemSelect').value;
+      const qty = parseFloat(document.getElementById('inQty').value);
+      const date = document.getElementById('inDate').value;
+
+      if (!qty || qty <= 0) {
+        showToast('Please enter a valid quantity.', 'error');
+        return;
+      }
+
+      let targetItem = null;
+
+      if (selectVal === '__new__') {
+        const name = document.getElementById('newItemName').value.trim();
+        const unit = document.getElementById('newItemUnit').value.trim() || 'pcs';
+        const minStock = parseFloat(document.getElementById('newItemMin').value) || 0;
+        if (!name) {
+          showToast('Please enter a name for the new item.', 'error');
+          return;
+        }
+        const existing = state.items.find(i => i.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          targetItem = existing;
+          targetItem.stock = Number((targetItem.stock + qty).toFixed(2));
+        } else {
+          const unitPrice = parseFloat(document.getElementById('newItemPrice').value) || 0;
+          targetItem = {
+            id: 'item_' + Date.now(),
+            name,
+            unit,
+            stock: Number(qty.toFixed(2)),
+            minStock,
+            unitPrice
+          };
+          document.getElementById('newItemPrice').value = '0';
+          state.items.push(targetItem);
+        }
+        document.getElementById('newItemName').value = '';
+        document.getElementById('newItemUnit').value = '';
+      } else {
+        targetItem = state.items.find(i => i.id === selectVal);
+        if (!targetItem) return;
+        targetItem.stock = Number((targetItem.stock + qty).toFixed(2));
+      }
+
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type: 'in',
+        itemId: targetItem.id,
+        itemName: targetItem.name,
+        unit: targetItem.unit,
+        qty,
+        date,
+        kitchen: 'Main Store'
+      });
+
+      saveState();
+      renderAll();
+      document.getElementById('inQty').value = '';
+      showToast(`Added ${formatNum(qty)} ${targetItem.unit} of ${targetItem.name} to Main Store.`);
+    });
+
+    document.getElementById('outgoingForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const itemId = document.getElementById('outItemSelect').value;
+      const kitchen = document.getElementById('kitchenSelect').value;
+      const qty = parseFloat(document.getElementById('outQty').value);
+      const date = document.getElementById('outDate').value;
+
+      const targetItem = state.items.find(i => i.id === itemId);
+      if (!targetItem) return;
+
+      if (!qty || qty <= 0) {
+        showToast('Please enter a valid quantity.', 'error');
+        return;
+      }
+
+      if (qty > targetItem.stock) {
+        showToast(`Not enough ${targetItem.name} in Main Store (available: ${formatNum(targetItem.stock)} ${targetItem.unit}).`, 'error');
+        return;
+      }
+
+      targetItem.stock = Number((targetItem.stock - qty).toFixed(2));
+
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type: 'out',
+        itemId: targetItem.id,
+        itemName: targetItem.name,
+        unit: targetItem.unit,
+        qty,
+        date,
+        kitchen
+      });
+
+      saveState();
+      renderAll();
+      document.getElementById('outQty').value = '';
+
+      if (targetItem.stock <= targetItem.minStock) {
+        showToast(`Sent ${formatNum(qty)} ${targetItem.unit} to ${kitchen}. Alert: ${targetItem.name} is now low in stock!`, 'error');
+      } else {
+        showToast(`Sent ${formatNum(qty)} ${targetItem.unit} of ${targetItem.name} to ${kitchen}.`);
+      }
+    });
+
+    // Reset modal handlers
+    const resetModal = document.getElementById('resetModal');
+    document.getElementById('openResetBtn').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state = {
+        items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+        transactions: []
+      };
+      saveState();
+      renderAll();
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+      showToast('Starter data restored.');
+    });
+
+    // Edit Item Modal handlers
+    const editModal = document.getElementById('editItemModal');
+    document.getElementById('inventoryBody').addEventListener('click', e => {
+      const btn = e.target.closest('[data-edit-item]');
+      if (!btn) return;
+      const item = state.items.find(i => i.id === btn.getAttribute('data-edit-item'));
+      if (!item) return;
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('editItemName').value = item.name;
+      document.getElementById('editItemUnit').value = item.unit;
+      document.getElementById('editItemMin').value = item.minStock;
+      document.getElementById('editItemPrice').value = typeof item.unitPrice === 'number' ? item.unitPrice : 0;
+      editModal.classList.remove('hidden');
+      editModal.classList.add('flex');
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', () => {
+      editModal.classList.add('hidden');
+      editModal.classList.remove('flex');
+    });
+
+    document.getElementById('editItemForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('editItemId').value;
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      const newName = document.getElementById('editItemName').value.trim();
+      const newUnit = document.getElementById('editItemUnit').value.trim();
+      const newMin = parseFloat(document.getElementById('editItemMin').value);
+      const newPrice = parseFloat(document.getElementById('editItemPrice').value);
+      if (!newName || !newUnit || isNaN(newMin) || newMin < 0 || isNaN(newPrice) || newPrice < 0) {
+        showToast('Please enter valid item details.', 'error');
+        return;
+      }
+      item.name = newName;
+      item.unit = newUnit;
+      item.minStock = newMin;
+      item.unitPrice = newPrice;
+      state.transactions.forEach(tx => {
+        if (tx.itemId === id) {
+          tx.itemName = newName;
+          tx.unit = newUnit;
+        }
+      });
+      saveState();
+      renderAll();
+      editModal.classList.add('hidden');
+      editModal.classList.remove('flex');
+      showToast(`Updated ${newName}.`);
+    });
+
+    // Copy Low-Stock List
+    document.getElementById('copyLowStockBtn').addEventListener('click', () => {
+      const lowItems = state.items.filter(i => i.stock <= i.minStock);
+      if (lowItems.length === 0) {
+        showToast('All items are above their red-alert levels!');
+        return;
+      }
+      const lines = [
+        `Main Store Low-Stock Shopping List (${getTodayDate()}):`,
+        ...lowItems.map(i => `- ${i.name}: ${formatNum(i.stock)} ${i.unit} left (alert at ${formatNum(i.minStock)} ${i.unit})`)
+      ];
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(`Copied ${lowItems.length} low-stock item(s) to clipboard!`),
+          () => fallbackCopy(text, lowItems.length)
+        );
+      } else {
+        fallbackCopy(text, lowItems.length);
+      }
+    });
+
+    function fallbackCopy(text, count) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copied ${count} low-stock item(s) to clipboard!`);
+      } catch (err) {
+        showToast('Could not copy automatically. Please check permissions.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Export CSV
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      if (state.transactions.length === 0) {
+        showToast('No activity entries to export yet.', 'error');
+        return;
+      }
+      const headers = ['Date', 'Type', 'Item', 'Quantity', 'Unit', 'Destination'];
+      const rows = state.transactions.map(tx => [
+        tx.date,
+        tx.type === 'in' ? 'Added to Store' : 'Sent to Kitchen',
+        tx.itemName,
+        formatNum(tx.qty),
+        tx.unit,
+        tx.kitchen
+      ]);
+      const csv = [headers, ...rows]
+        .map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','))
+        .join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hostel_store_activity_${getTodayDate()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded store activity CSV.');
+    });
+
+    // Backup & Restore JSON
+    document.getElementById('saveBackupBtn').addEventListener('click', () => {
+      const payload = JSON.stringify(state, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hostel_store_backup_${getTodayDate()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup file downloaded.');
+    });
+
+    document.getElementById('restoreBackupBtn').addEventListener('click', () => {
+      document.getElementById('restoreFileInput').click();
+    });
+
+    document.getElementById('restoreFileInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.items) || !Array.isArray(parsed.transactions)) {
+            showToast('Invalid backup file format.', 'error');
+            return;
+          }
+          state = parsed;
+          saveState();
+          renderAll();
+          showToast(`Restored ${state.items.length} items and ${state.transactions.length} entries.`);
+        } catch (err) {
+          showToast('Could not read backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Initialize
+    loadState();
+    const today = getTodayDate();
+    document.getElementById('inDate').value = today;
+    document.getElementById('outDate').value = today;
+    renderAll();
+  </script>
+</body>
+</html>
